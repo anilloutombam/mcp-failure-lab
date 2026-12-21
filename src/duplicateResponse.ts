@@ -5,10 +5,10 @@ import {
   type Transport,
   type TransportSendOptions,
 } from "@modelcontextprotocol/server";
-import { z } from "zod";
+import { MAX_PENDING_DUPLICATE_RESPONSES, registerFaultTool } from "./faultDefinitions.js";
 import { responseId } from "./responseMessage.js";
 
-export const MAX_PENDING_DUPLICATE_RESPONSES = 128;
+export { MAX_PENDING_DUPLICATE_RESPONSES } from "./faultDefinitions.js";
 
 export interface DuplicateResponseFaults {
   activate(requestId: RequestId): void;
@@ -78,15 +78,8 @@ export function registerDuplicateResponseTool(
   server: McpServer,
   faults: DuplicateResponseFaults,
 ): void {
-  server.registerTool(
-    "duplicate_response",
-    {
-      description: "Return the same JSON-RPC response twice for this request.",
-      inputSchema: z.object({}),
-    },
-    async (_args, context) => {
-      faults.activate(context.mcpReq.id);
-      return { content: [{ type: "text", text: "duplicate response activated" }] };
-    },
-  );
+  registerFaultTool(server, "duplicate_response", async (_args, context) => {
+    faults.activate(context.mcpReq.id);
+    return { content: [{ type: "text", text: "duplicate response activated" }] };
+  });
 }

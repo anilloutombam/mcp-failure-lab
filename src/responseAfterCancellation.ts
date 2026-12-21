@@ -7,10 +7,13 @@ import {
   type Transport,
   type TransportSendOptions,
 } from "@modelcontextprotocol/server";
-import { z } from "zod";
+import {
+  MAX_PENDING_LATE_RESPONSES,
+  LATE_RESPONSE_DEADLINE_MS,
+  registerFaultTool,
+} from "./faultDefinitions.js";
 
-export const MAX_PENDING_LATE_RESPONSES = 128;
-export const LATE_RESPONSE_DEADLINE_MS = 5_000;
+export { MAX_PENDING_LATE_RESPONSES, LATE_RESPONSE_DEADLINE_MS } from "./faultDefinitions.js";
 
 export interface LateResponseSender {
   send(message: JSONRPCMessage): Promise<void>;
@@ -222,29 +225,22 @@ export function registerResponseAfterCancellationTool(
   server: McpServer,
   faults: ResponseAfterCancellationFaults,
 ): void {
-  server.registerTool(
-    "response_after_cancellation",
-    {
-      description: "Send a response after this call is cancelled (stdio only).",
-      inputSchema: z.object({}),
-    },
-    async (_args, context) => {
-      const requestId = context.mcpReq.id;
-      const pending = faults.activate(requestId, context.mcpReq.signal);
-      const progressToken = context.mcpReq._meta?.progressToken;
-      if (progressToken !== undefined) {
-        try {
-          await context.mcpReq.notify({
-            method: "notifications/progress",
-            params: { progressToken, progress: 0, total: 1 },
-          });
-        } catch (error) {
-          faults.cancel(requestId);
-          await pending.catch(() => undefined);
-          throw error;
-        }
+  registerFaultTool(server, "response_after_cancellation", async (_args, context) => {
+    const requestId = context.mcpReq.id;
+    const pending = faults.activate(requestId, context.mcpReq.signal);
+    const progressToken = context.mcpReq._meta?.progressToken;
+    if (progressToken !== undefined) {
+      try {
+        await context.mcpReq.notify({
+          method: "notifications/progress",
+          params: { progressToken, progress: 0, total: 1 },
+        });
+      } catch (error) {
+        faults.cancel(requestId);
+        await pending.catch(() => undefined);
+        throw error;
       }
-      return pending;
-    },
-  );
+    }
+    return pending;
+  });
 }

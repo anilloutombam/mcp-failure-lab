@@ -180,6 +180,30 @@ Each variant is bounded and consumed once. See the
 The built-in runner can assert callback values with `expect.progressValues`; external target
 adapters do not report progress notifications and cannot use that assertion.
 
+### List supported faults
+
+Run `npx mcp-failure-lab faults` to see the built-in tools, including the health-check
+`ping`, with their supported transports, parameters, defaults, and limits. The command
+prints the catalog and exits without starting an MCP server.
+
+For example, this command extracts the accepted parameters for `delay` from the JSON catalog.
+
+```bash
+npx mcp-failure-lab faults --json | jq '.faults[] | select(.name == "delay") | .parameters'
+```
+
+The JSON output has a numeric `schemaVersion` (currently `1`) and a `faults` array sorted
+by tool name. Each entry has these fields.
+
+| Field         | Meaning                                                                                                                                                                                                                                                  |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`        | MCP tool name                                                                                                                                                                                                                                            |
+| `description` | Short description used by the server                                                                                                                                                                                                                     |
+| `transports`  | Supported public transports, using `stdio` and `http`                                                                                                                                                                                                    |
+| `parameters`  | JSON Schema Draft 7 for the tool input. `properties` lists parameter names and schemas, and `required` lists mandatory parameters when present. Defaults, inclusive bounds, and allowed values appear as `default`, `minimum` and `maximum`, and `enum`. |
+| `limits`      | Object containing any additional enforced numeric limits, such as `maxPendingResponses`, `maxPendingAfterCompletion`, `maxPrefixBytes`, or `deadlineMs`. Tools without these limits use an empty object.                                                 |
+| `notes`       | Optional text describing availability requirements such as a legacy HTTP session                                                                                                                                                                         |
+
 ## How recovery testing works
 
 Trigger a fault, record its outcome, then make a second request on the same connection.

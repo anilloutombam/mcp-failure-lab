@@ -113,6 +113,100 @@ describe("CLI command", () => {
     expect(dependencies.serve).not.toHaveBeenCalled();
   });
 
+  it("lists faults in text without dispatching to a server", async () => {
+    const output = createOutput();
+    const dependencies = createDependencies();
+
+    await expect(runCliCommand(["faults"], output, dependencies)).resolves.toBe(0);
+
+    expect(output.write).toHaveBeenCalledOnce();
+    expect(output.write).toHaveBeenCalledWith(expect.stringContaining("delay [stdio, http]"));
+    expect(output.write).toHaveBeenCalledWith(
+      expect.stringContaining("delayMs: integer (required, min 0, max 30000)"),
+    );
+    expect(output.write).toHaveBeenCalledWith(
+      expect.stringContaining("closeOnFailure: boolean (optional, default false)"),
+    );
+    expect(output.write).toHaveBeenCalledWith(
+      expect.stringContaining("Requires a legacy HTTP session."),
+    );
+    expect(output.writeError).not.toHaveBeenCalled();
+    expect(dependencies.serve).not.toHaveBeenCalled();
+    expect(dependencies.runDemo).not.toHaveBeenCalled();
+  });
+
+  it("lists transport restrictions, parameter defaults, and enforced limits in JSON", async () => {
+    const output = createOutput();
+    const dependencies = createDependencies();
+
+    await expect(runCliCommand(["faults", "--json"], output, dependencies)).resolves.toBe(0);
+
+    expect(output.write).toHaveBeenCalledOnce();
+    const catalog: unknown = JSON.parse(output.write.mock.calls[0]![0]);
+    expect(catalog).toEqual({
+      schemaVersion: 1,
+      faults: expect.arrayContaining([
+        expect.objectContaining({
+          name: "oversized_response",
+          transports: ["stdio", "http"],
+          parameters: {
+            $schema: "http://json-schema.org/draft-07/schema#",
+            type: "object",
+            properties: { sizeBytes: { type: "integer", minimum: 0, maximum: 262144 } },
+            required: ["sizeBytes"],
+          },
+          limits: {},
+        }),
+        expect.objectContaining({
+          name: "protocol_ping_liveness",
+          parameters: {
+            $schema: "http://json-schema.org/draft-07/schema#",
+            type: "object",
+            properties: {
+              pingAfterMs: { type: "integer", minimum: 0, maximum: 30000 },
+              livenessTimeoutMs: { type: "integer", minimum: 1, maximum: 30000 },
+              completionDelayMs: { type: "integer", minimum: 0, maximum: 30000, default: 0 },
+              closeOnFailure: { type: "boolean", default: false },
+            },
+            required: ["pingAfterMs", "livenessTimeoutMs"],
+          },
+        }),
+        expect.objectContaining({
+          name: "response_after_cancellation",
+          transports: ["stdio"],
+          limits: { maxPendingResponses: 128, deadlineMs: 5000 },
+        }),
+        expect.objectContaining({
+          name: "session_loss",
+          transports: ["http"],
+          notes: "Requires a legacy HTTP session.",
+          parameters: expect.objectContaining({
+            properties: {
+              activation: { type: "string", enum: ["during_request", "after_response"] },
+            },
+            required: ["activation"],
+          }),
+        }),
+      ]),
+    });
+    expect(output.writeError).not.toHaveBeenCalled();
+    expect(dependencies.serve).not.toHaveBeenCalled();
+    expect(dependencies.runDemo).not.toHaveBeenCalled();
+  });
+
+  it("rejects unsupported faults options", async () => {
+    const output = createOutput();
+    const dependencies = createDependencies();
+
+    await expect(
+      runCliCommand(["faults", "--transport", "http"], output, dependencies),
+    ).resolves.toBe(1);
+
+    expect(output.write).not.toHaveBeenCalled();
+    expect(output.writeError).toHaveBeenCalledWith("Usage: mcp-failure-lab faults [--json]");
+    expect(dependencies.serve).not.toHaveBeenCalled();
+  });
+
   it("rejects unknown commands", async () => {
     const output = createOutput();
     const dependencies = createDependencies();

@@ -8,10 +8,9 @@ import {
   type McpServer,
   type RequestOptions,
 } from "@modelcontextprotocol/server";
-import { z } from "zod";
+import { registerFaultTool } from "./faultDefinitions.js";
 
-export const MAX_PROTOCOL_PING_DELAY_MS = 30_000;
-export const MAX_LIVENESS_TIMEOUT_MS = 30_000;
+export { MAX_PROTOCOL_PING_DELAY_MS, MAX_LIVENESS_TIMEOUT_MS } from "./faultDefinitions.js";
 
 export type ProtocolPingOutcome = "success" | "unsupported" | "invalid_response" | "timeout";
 export type ProtocolPingSender = (options: RequestOptions) => Promise<unknown>;
@@ -122,37 +121,24 @@ export function registerProtocolPingLivenessTool(
   record: ProtocolPingRecorder = (diagnostic) =>
     console.error(JSON.stringify({ event: "protocol_ping_liveness", ...diagnostic })),
 ): void {
-  server.registerTool(
-    "protocol_ping_liveness",
-    {
-      description:
-        "Send an MCP protocol ping during this in-flight call and apply a bounded liveness policy.",
-      inputSchema: z.object({
-        pingAfterMs: z.number().int().min(0).max(MAX_PROTOCOL_PING_DELAY_MS),
-        livenessTimeoutMs: z.number().int().min(1).max(MAX_LIVENESS_TIMEOUT_MS),
-        completionDelayMs: z.number().int().min(0).max(MAX_PROTOCOL_PING_DELAY_MS).default(0),
-        closeOnFailure: z.boolean().default(false),
-      }),
-    },
-    async (options, context) => {
-      const result = await runProtocolPingLiveness(
-        options,
-        context.mcpReq.signal,
-        (requestOptions) => context.mcpReq.send({ method: "ping" }, requestOptions),
-        closeTransport,
-        sleeper,
-        (diagnostic) =>
-          record({
-            requestId: context.mcpReq.id,
-            protocolPing: diagnostic.protocolPing,
-            transport: diagnostic.transport,
-          }),
-      );
+  registerFaultTool(server, "protocol_ping_liveness", async (options, context) => {
+    const result = await runProtocolPingLiveness(
+      options,
+      context.mcpReq.signal,
+      (requestOptions) => context.mcpReq.send({ method: "ping" }, requestOptions),
+      closeTransport,
+      sleeper,
+      (diagnostic) =>
+        record({
+          requestId: context.mcpReq.id,
+          protocolPing: diagnostic.protocolPing,
+          transport: diagnostic.transport,
+        }),
+    );
 
-      return {
-        isError: result.status === "protocol_ping_failed",
-        content: [{ type: "text", text: JSON.stringify(result) }],
-      };
-    },
-  );
+    return {
+      isError: result.status === "protocol_ping_failed",
+      content: [{ type: "text", text: JSON.stringify(result) }],
+    };
+  });
 }

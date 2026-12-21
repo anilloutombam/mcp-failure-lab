@@ -1,3 +1,4 @@
+import { runFaultsCommand } from "./faultsCommand.js";
 import { parseRunArguments } from "./runArguments.js";
 import { parseServeArguments, type ServeOptions } from "./serveArguments.js";
 import {
@@ -25,6 +26,7 @@ Commands:
   serve       Start the MCP server (stdio by default)
   run <file>  Run a JSON scenario against MCP Failure Lab
   demo        Run a built-in deterministic delay scenario
+  faults      List built-in faults and their parameters
   help        Show this help message
 
 Options:
@@ -34,6 +36,7 @@ Options:
   --path <path>       HTTP endpoint path (default: /mcp)
   --report <format>   Report format for run: console, json, or junit (default: console)
   --target <file>     Run against an HTTP or stdio MCP target configuration
+  --json             Print the faults catalog as JSON
   -h, --help         Show this help message
   -v, --version      Show the current version
 `);
@@ -68,6 +71,9 @@ export async function runCliCommand(
       await dependencies.serve(parsed.options);
       return 0;
     }
+
+    case "faults":
+      return runFaultsCommand(commandArgs, output);
 
     case "demo":
       return dependencies.runDemo(output);
