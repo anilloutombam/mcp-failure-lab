@@ -29,17 +29,22 @@ function formatFaults(catalog: ReturnType<typeof getFaultCatalog>): string {
       if (notes !== undefined) lines.push(`  ${notes}`);
 
       for (const [parameter, schema] of Object.entries(parameters.properties ?? {})) {
-        if (typeof schema === "boolean") {
-          lines.push(`  ${parameter}: ${schema ? "any value" : "no allowed values"}`);
-          continue;
-        }
+        const {
+          type = "value",
+          minimum,
+          maximum,
+          enum: choices,
+          default: defaultValue,
+        } = typeof schema === "object"
+          ? schema
+          : { type: schema ? "any value" : "no allowed values" };
 
         const details = [parameters.required?.includes(parameter) ? "required" : "optional"];
-        if (schema.minimum !== undefined) details.push(`min ${schema.minimum}`);
-        if (schema.maximum !== undefined) details.push(`max ${schema.maximum}`);
-        if (schema.enum !== undefined) details.push(`one of ${schema.enum.join(", ")}`);
-        if (schema.default !== undefined) details.push(`default ${JSON.stringify(schema.default)}`);
-        lines.push(`  ${parameter}: ${schema.type ?? "value"} (${details.join(", ")})`);
+        if (minimum !== undefined) details.push(`min ${minimum}`);
+        if (maximum !== undefined) details.push(`max ${maximum}`);
+        if (choices !== undefined) details.push(`one of ${choices.join(", ")}`);
+        if (defaultValue !== undefined) details.push(`default ${JSON.stringify(defaultValue)}`);
+        lines.push(`  ${parameter}: ${type} (${details.join(", ")})`);
       }
 
       const limitEntries = Object.entries(limits);

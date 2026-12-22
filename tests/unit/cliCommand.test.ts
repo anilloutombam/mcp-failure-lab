@@ -130,6 +130,14 @@ describe("CLI command", () => {
     expect(output.write).toHaveBeenCalledWith(
       expect.stringContaining("Requires a legacy HTTP session."),
     );
+    expect(output.write).toHaveBeenCalledWith(
+      expect.stringContaining(
+        "activation: string (required, one of during_request, after_response)",
+      ),
+    );
+    expect(output.write).toHaveBeenCalledWith(
+      expect.stringContaining("Limits: maxPendingResponses=128, deadlineMs=5000"),
+    );
     expect(output.writeError).not.toHaveBeenCalled();
     expect(dependencies.serve).not.toHaveBeenCalled();
     expect(dependencies.runDemo).not.toHaveBeenCalled();

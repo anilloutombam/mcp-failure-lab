@@ -166,6 +166,16 @@ describe("invalid progress notifications", () => {
       expect(received).toEqual([]);
 
       start = outbound.length;
+      await client.callTool({
+        name: "invalid_progress",
+        arguments: { variant: "unknown-token" },
+        _meta: { progressToken: "mcp-failure-lab-unknown" },
+      });
+      expect(
+        outbound.slice(start).filter((message) => message.method === "notifications/progress"),
+      ).toMatchObject([{ params: { progressToken: "mcp-failure-lab-unknown-2", progress: 1 } }]);
+
+      start = outbound.length;
       await client.callTool(
         { name: "invalid_progress", arguments: { variant: "after-completion" } },
         { onprogress: (progress) => void received.push(progress.progress) },
