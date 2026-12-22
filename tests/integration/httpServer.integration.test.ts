@@ -6,6 +6,7 @@ import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/cli
 import { ProtocolError, ProtocolErrorCode, SdkErrorCode } from "@modelcontextprotocol/server";
 import { describe, expect, it, vi } from "vitest";
 
+import { faultDefinitions, type FaultDefinition } from "../../src/faultDefinitions.js";
 import { startHttpServer } from "../../src/httpServer.js";
 
 function createClient(): Client {
@@ -23,6 +24,16 @@ function createLegacyClient(name: string): Client {
       versionNegotiation: { mode: "legacy" },
     },
   );
+}
+
+function httpCatalogTools(legacySession: boolean): string[] {
+  return Object.entries<FaultDefinition>(faultDefinitions)
+    .filter(
+      ([name, fault]) =>
+        fault.transports.includes("http") && (legacySession || name !== "session_loss"),
+    )
+    .map(([name]) => name)
+    .sort();
 }
 
 describe("Streamable HTTP server", () => {
@@ -150,18 +161,7 @@ describe("Streamable HTTP server", () => {
 
       expect(client.getNegotiatedProtocolVersion()).toBe("2026-07-28");
       const { tools } = await client.listTools();
-      expect(tools.map((tool) => tool.name)).toEqual(
-        expect.arrayContaining([
-          "ping",
-          "delay",
-          "hang",
-          "disconnect",
-          "malformed_message",
-          "duplicate_response",
-          "truncated_response",
-        ]),
-      );
-      expect(tools.map((tool) => tool.name)).not.toContain("session_loss");
+      expect(tools.map((tool) => tool.name).sort()).toEqual(httpCatalogTools(false));
 
       const result = await client.callTool({ name: "ping", arguments: {} });
       expect(result.isError).not.toBe(true);
@@ -182,7 +182,7 @@ describe("Streamable HTTP server", () => {
       await affected.connect(new StreamableHTTPClientTransport(handle.url));
       await healthy.connect(new StreamableHTTPClientTransport(handle.url));
       const { tools } = await affected.listTools();
-      expect(tools.map((tool) => tool.name)).toContain("session_loss");
+      expect(tools.map((tool) => tool.name).sort()).toEqual(httpCatalogTools(true));
 
       await expect(
         affected.callTool({

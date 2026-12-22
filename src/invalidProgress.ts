@@ -5,16 +5,16 @@ import {
   type Transport,
   type TransportSendOptions,
 } from "@modelcontextprotocol/server";
-import { z } from "zod";
+import {
+  INVALID_PROGRESS_VARIANTS,
+  MAX_PENDING_PROGRESS_FAULTS,
+  registerFaultTool,
+} from "./faultDefinitions.js";
 import { responseId } from "./responseMessage.js";
 
-export const INVALID_PROGRESS_VARIANTS = [
-  "unknown-token",
-  "regressing-progress",
-  "after-completion",
-] as const;
+export { INVALID_PROGRESS_VARIANTS, MAX_PENDING_PROGRESS_FAULTS } from "./faultDefinitions.js";
+
 export type InvalidProgressVariant = (typeof INVALID_PROGRESS_VARIANTS)[number];
-export const MAX_PENDING_PROGRESS_FAULTS = 128;
 
 export interface InvalidProgressFaults {
   activateAfterCompletion(
@@ -127,42 +127,34 @@ export function registerInvalidProgressTool(
   server: McpServer,
   faults: InvalidProgressFaults,
 ): void {
-  server.registerTool(
-    "invalid_progress",
-    {
-      description:
-        "Send one bounded progress-notification fault for this request; requires a client progress token.",
-      inputSchema: z.object({ variant: z.enum(INVALID_PROGRESS_VARIANTS) }),
-    },
-    async ({ variant }, context) => {
-      const token = context.mcpReq._meta?.progressToken;
-      if (token === undefined) {
-        return {
-          isError: true,
-          content: [{ type: "text", text: "A progress token is required for invalid_progress" }],
-        };
-      }
+  registerFaultTool(server, "invalid_progress", async ({ variant }, context) => {
+    const token = context.mcpReq._meta?.progressToken;
+    if (token === undefined) {
+      return {
+        isError: true,
+        content: [{ type: "text", text: "A progress token is required for invalid_progress" }],
+      };
+    }
 
-      switch (variant) {
-        case "unknown-token": {
-          const unknownToken =
-            token === "mcp-failure-lab-unknown"
-              ? "mcp-failure-lab-unknown-2"
-              : "mcp-failure-lab-unknown";
-          await context.mcpReq.notify(progressNotification(unknownToken, 1));
-          break;
-        }
-        case "regressing-progress":
-          await context.mcpReq.notify(progressNotification(token, 2));
-          await context.mcpReq.notify(progressNotification(token, 1));
-          break;
-        case "after-completion":
-          faults.activateAfterCompletion(context.mcpReq.id, token, context.mcpReq.signal);
-          break;
+    switch (variant) {
+      case "unknown-token": {
+        const unknownToken =
+          token === "mcp-failure-lab-unknown"
+            ? "mcp-failure-lab-unknown-2"
+            : "mcp-failure-lab-unknown";
+        await context.mcpReq.notify(progressNotification(unknownToken, 1));
+        break;
       }
-      return { content: [{ type: "text", text: `invalid progress: ${variant}` }] };
-    },
-  );
+      case "regressing-progress":
+        await context.mcpReq.notify(progressNotification(token, 2));
+        await context.mcpReq.notify(progressNotification(token, 1));
+        break;
+      case "after-completion":
+        faults.activateAfterCompletion(context.mcpReq.id, token, context.mcpReq.signal);
+        break;
+    }
+    return { content: [{ type: "text", text: `invalid progress: ${variant}` }] };
+  });
 }
 
 function progressNotification(

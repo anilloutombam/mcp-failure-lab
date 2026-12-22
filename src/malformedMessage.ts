@@ -5,17 +5,19 @@ import {
   type Transport,
   type TransportSendOptions,
 } from "@modelcontextprotocol/server";
-import { z } from "zod";
+import {
+  MALFORMED_MESSAGE_VARIANTS,
+  MAX_PENDING_MALFORMED_MESSAGE_FAULTS,
+  registerFaultTool,
+} from "./faultDefinitions.js";
 import { responseId } from "./responseMessage.js";
 
-export const MALFORMED_MESSAGE_VARIANTS = [
-  "missing-jsonrpc",
-  "invalid-jsonrpc-version",
-  "result-with-error",
-] as const;
+export {
+  MALFORMED_MESSAGE_VARIANTS,
+  MAX_PENDING_MALFORMED_MESSAGE_FAULTS,
+} from "./faultDefinitions.js";
 
 export type MalformedMessageVariant = (typeof MALFORMED_MESSAGE_VARIANTS)[number];
-export const MAX_PENDING_MALFORMED_MESSAGE_FAULTS = 128;
 
 export interface MalformedMessageFaults {
   activate(requestId: RequestId, variant: MalformedMessageVariant): void;
@@ -92,21 +94,12 @@ export function registerMalformedMessageTool(
   server: McpServer,
   faults: MalformedMessageFaults,
 ): void {
-  server.registerTool(
-    "malformed_message",
-    {
-      description: "Return one deterministic response that violates a selected JSON-RPC rule.",
-      inputSchema: z.object({
-        variant: z.enum(MALFORMED_MESSAGE_VARIANTS),
-      }),
-    },
-    async ({ variant }, context) => {
-      faults.activate(context.mcpReq.id, variant);
-      return {
-        content: [{ type: "text", text: JSON.stringify({ status: "fault-activated", variant }) }],
-      };
-    },
-  );
+  registerFaultTool(server, "malformed_message", async ({ variant }, context) => {
+    faults.activate(context.mcpReq.id, variant);
+    return {
+      content: [{ type: "text", text: JSON.stringify({ status: "fault-activated", variant }) }],
+    };
+  });
 }
 
 function corruptMessage(message: JSONRPCMessage, variant: MalformedMessageVariant): JSONRPCMessage {

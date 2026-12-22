@@ -1,5 +1,5 @@
 import type { McpServer } from "@modelcontextprotocol/server";
-import { z } from "zod";
+import { registerFaultTool } from "./faultDefinitions.js";
 
 export function waitForCancellation(signal: AbortSignal): Promise<never> {
   return new Promise((_, reject) => {
@@ -17,12 +17,7 @@ export function waitForCancellation(signal: AbortSignal): Promise<never> {
 }
 
 export function registerHangTool(server: McpServer): void {
-  server.registerTool(
-    "hang",
-    {
-      description: "Never respond unless the MCP request is cancelled.",
-      inputSchema: z.object({}),
-    },
-    async (_args, context) => waitForCancellation(context.mcpReq.signal),
+  registerFaultTool(server, "hang", async (_args, context) =>
+    waitForCancellation(context.mcpReq.signal),
   );
 }

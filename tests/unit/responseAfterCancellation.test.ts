@@ -338,7 +338,10 @@ describe("response-after-cancellation faults", () => {
     ]);
   });
 
-  it("registers the tool and reports activation before cancellation", async () => {
+  it.each([
+    { mode: "with a progress token", progressToken: "progress-12", notifications: 1 },
+    { mode: "without a progress token", progressToken: undefined, notifications: 0 },
+  ])("activates the tool $mode", async ({ progressToken, notifications }) => {
     let handler: ToolHandler | undefined;
     const server = {
       registerTool: vi.fn((_name, _config, callback) => {
@@ -350,9 +353,10 @@ describe("response-after-cancellation faults", () => {
     const controller = new AbortController();
     registerResponseAfterCancellationTool(server, faults);
 
-    const call = handler?.({}, requestContext(12, controller.signal, notify, "progress-12"));
+    const call = handler?.({}, requestContext(12, controller.signal, notify, progressToken));
     expect(call).toBeDefined();
-    await vi.waitFor(() => expect(notify).toHaveBeenCalledOnce());
+    expect(faults.pendingCount).toBe(1);
+    expect(notify).toHaveBeenCalledTimes(notifications);
     faults.observeCancellation(12);
     await expect(call).rejects.toThrow("Late response sent after cancellation");
   });

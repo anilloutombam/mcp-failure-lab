@@ -6,12 +6,19 @@ import type {
   Transport,
   TransportSendOptions,
 } from "@modelcontextprotocol/server";
-import { z } from "zod";
+import {
+  MAX_PENDING_TRUNCATED_RESPONSES,
+  MAX_TRUNCATED_PREFIX_BYTES,
+  registerFaultTool,
+} from "./faultDefinitions.js";
 import { responseId } from "./responseMessage.js";
 
-export const MAX_PENDING_TRUNCATED_RESPONSES = 128;
-export const MAX_TRUNCATED_PREFIX_BYTES = 256;
-export const TRUNCATION_POINT = "after-result-key";
+export {
+  MAX_PENDING_TRUNCATED_RESPONSES,
+  MAX_TRUNCATED_PREFIX_BYTES,
+  TRUNCATION_POINT,
+} from "./faultDefinitions.js";
+
 export const TRUNCATED_SSE_PREFIX = "event: message\ndata: ";
 
 export interface TruncatedResponseFaults {
@@ -125,15 +132,8 @@ export function registerTruncatedResponseTool(
   server: McpServer,
   faults: TruncatedResponseFaults,
 ): void {
-  server.registerTool(
-    "truncated_response",
-    {
-      description: `End this response at the ${TRUNCATION_POINT} point.`,
-      inputSchema: z.object({}),
-    },
-    async (_args, context) => {
-      faults.activate(context.mcpReq.id, context.mcpReq.signal);
-      return { content: [{ type: "text", text: "truncated response activated" }] };
-    },
-  );
+  registerFaultTool(server, "truncated_response", async (_args, context) => {
+    faults.activate(context.mcpReq.id, context.mcpReq.signal);
+    return { content: [{ type: "text", text: "truncated response activated" }] };
+  });
 }
