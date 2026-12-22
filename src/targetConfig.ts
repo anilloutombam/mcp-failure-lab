@@ -9,7 +9,10 @@ export const targetFileSchema = z
 const httpConfigSchema = z
   .object({
     transport: z.literal("http"),
-    url: z.url().describe("Use HTTPS, or cleartext HTTP on a loopback address without headers."),
+    url: z
+      .url()
+      .describe("Use HTTPS, or cleartext HTTP on a loopback address without headers.")
+      .meta({ format: "iri" }),
     headers: z.record(z.string(), z.string()).optional(),
     headerEnv: z
       .record(z.string(), z.string())

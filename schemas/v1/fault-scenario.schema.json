@@ -40,7 +40,8 @@
                   "description": "Response delay in milliseconds."
                 }
               },
-              "required": ["delayMs"]
+              "required": ["delayMs"],
+              "additionalProperties": false
             }
           },
           "required": ["tool", "args"],
@@ -54,7 +55,7 @@
               "const": "disconnect",
               "description": "Close the MCP transport before this request can receive a response."
             },
-            "args": { "type": "object", "properties": {} }
+            "args": { "type": "object", "properties": {}, "additionalProperties": false }
           },
           "required": ["tool", "args"],
           "additionalProperties": false
@@ -67,7 +68,7 @@
               "const": "duplicate_response",
               "description": "Return the same JSON-RPC response twice for this request."
             },
-            "args": { "type": "object", "properties": {} }
+            "args": { "type": "object", "properties": {}, "additionalProperties": false }
           },
           "required": ["tool", "args"],
           "additionalProperties": false
@@ -80,7 +81,7 @@
               "const": "hang",
               "description": "Never respond unless the MCP request is cancelled."
             },
-            "args": { "type": "object", "properties": {} }
+            "args": { "type": "object", "properties": {}, "additionalProperties": false }
           },
           "required": ["tool", "args"],
           "additionalProperties": false
@@ -101,7 +102,8 @@
                   "enum": ["unknown-token", "regressing-progress", "after-completion"]
                 }
               },
-              "required": ["variant"]
+              "required": ["variant"],
+              "additionalProperties": false
             }
           },
           "required": ["tool", "args"],
@@ -123,7 +125,8 @@
                   "enum": ["missing-jsonrpc", "invalid-jsonrpc-version", "result-with-error"]
                 }
               },
-              "required": ["variant"]
+              "required": ["variant"],
+              "additionalProperties": false
             }
           },
           "required": ["tool", "args"],
@@ -140,7 +143,8 @@
             "args": {
               "type": "object",
               "properties": { "sizeBytes": { "type": "integer", "minimum": 0, "maximum": 262144 } },
-              "required": ["sizeBytes"]
+              "required": ["sizeBytes"],
+              "additionalProperties": false
             }
           },
           "required": ["tool", "args"],
@@ -154,7 +158,7 @@
               "const": "ping",
               "description": "Check whether the MCP server is responsive."
             },
-            "args": { "type": "object", "properties": {} }
+            "args": { "type": "object", "properties": {}, "additionalProperties": false }
           },
           "required": ["tool", "args"],
           "additionalProperties": false
@@ -180,7 +184,8 @@
                 },
                 "closeOnFailure": { "default": false, "type": "boolean" }
               },
-              "required": ["pingAfterMs", "livenessTimeoutMs"]
+              "required": ["pingAfterMs", "livenessTimeoutMs"],
+              "additionalProperties": false
             }
           },
           "required": ["tool", "args"],
@@ -194,7 +199,7 @@
               "const": "response_after_cancellation",
               "description": "Send a response after this call is cancelled (stdio only)."
             },
-            "args": { "type": "object", "properties": {} }
+            "args": { "type": "object", "properties": {}, "additionalProperties": false }
           },
           "required": ["tool", "args"],
           "additionalProperties": false
@@ -212,7 +217,8 @@
               "properties": {
                 "activation": { "type": "string", "enum": ["during_request", "after_response"] }
               },
-              "required": ["activation"]
+              "required": ["activation"],
+              "additionalProperties": false
             }
           },
           "required": ["tool", "args"],
@@ -226,7 +232,7 @@
               "const": "truncated_response",
               "description": "End this response at the after-result-key point."
             },
-            "args": { "type": "object", "properties": {} }
+            "args": { "type": "object", "properties": {}, "additionalProperties": false }
           },
           "required": ["tool", "args"],
           "additionalProperties": false

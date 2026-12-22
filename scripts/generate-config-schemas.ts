@@ -31,7 +31,7 @@ export function generateConfigSchemas() {
     Object.entries(faultDefinitions).map(([name, fault]) =>
       callSchema.extend({
         tool: z.literal(name).describe(fault.description),
-        args: fault.inputSchema,
+        args: fault.inputSchema.strict(),
       }),
     ),
   );

@@ -155,6 +155,9 @@ describe("MCP target configuration", () => {
       mcpTargetConfigSchema.parse({ transport: "http", url: "http://example.com/mcp" }),
     ).toThrow("cleartext HTTP is allowed only for loopback targets");
     expect(() =>
+      mcpTargetConfigSchema.parse({ transport: "http", url: "http://127.0.0.example" }),
+    ).toThrow("cleartext HTTP is allowed only for loopback targets");
+    expect(() =>
       mcpTargetConfigSchema.parse({
         transport: "http",
         url: "http://127.0.0.1:3000/mcp",

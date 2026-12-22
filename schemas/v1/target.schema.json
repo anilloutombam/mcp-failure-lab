@@ -51,7 +51,7 @@
     "__schema2": { "type": "string", "const": "http" },
     "__schema3": {
       "type": "string",
-      "format": "uri",
+      "format": "iri",
       "description": "Use HTTPS, or cleartext HTTP on a loopback address without headers."
     },
     "__schema4": {

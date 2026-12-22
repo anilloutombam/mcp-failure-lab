@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 
-import { Ajv } from "ajv";
-import ajvFormats from "ajv-formats";
+import { Ajv, type Plugin } from "ajv";
 import { describe, expect, it, vi } from "vitest";
 
 import { generateConfigSchemas } from "../../scripts/generate-config-schemas.js";
@@ -20,8 +20,10 @@ function readSchema(filename: SchemaFilename) {
   return readJson(`../../schemas/v1/${filename}`) as (typeof generated)[SchemaFilename];
 }
 
+const require = createRequire(import.meta.url);
+const addFormats = require("ajv-formats-draft2019") as Plugin<{ formats: string[] }>;
 const ajv = new Ajv();
-ajvFormats.default(ajv);
+addFormats(ajv, { formats: ["iri"] });
 const validateScenario = ajv.compile(readSchema("scenario.schema.json"));
 const validateFaultScenario = ajv.compile(readSchema("fault-scenario.schema.json"));
 const validateTarget = ajv.compile(readSchema("target.schema.json"));
@@ -108,6 +110,14 @@ describe("published configuration schemas", () => {
     ["delay above its limit", { tool: "delay", args: { delayMs: 30_001 } }],
     ["missing payload size", { tool: "oversized_response", args: {} }],
     ["unknown progress variant", { tool: "invalid_progress", args: { variant: "unsupported" } }],
+    [
+      "misspelled optional argument",
+      {
+        tool: "protocol_ping_liveness",
+        args: { pingAfterMs: 0, livenessTimeoutMs: 1, closeOnFailur: true },
+      },
+    ],
+    ["extra argument on a parameterless tool", { tool: "ping", args: { unexpected: true } }],
   ])("checks bundled tool arguments in primary and observer calls with %s", (_name, call) => {
     const primary = { ...validScenario, call };
     const withObserver = { ...validScenario, observe: { call, expect: validScenario.expect } };
@@ -150,6 +160,15 @@ describe("published configuration schemas", () => {
     expect(validateTarget(fixture)).toBe(false);
     expect(() => createDefaultTargetClientRegistry().resolve(fixture)).toThrow();
   });
+
+  it.each(["https://example.com/é", "https://example.com/%C3%A9"])(
+    "accepts the URL representation %s in the schema and runtime",
+    (url) => {
+      const fixture = { adapter: "mcp", config: { ...validHttp, url } };
+      expect(validateTarget(fixture), ajv.errorsText(validateTarget.errors)).toBe(true);
+      expect(() => createDefaultTargetClientRegistry().resolve(fixture)).not.toThrow();
+    },
+  );
 
   it("validates target mappings without resolving or adding environment values", () => {
     vi.stubEnv(validStdio.envFrom.CHILD_TOKEN, undefined);
