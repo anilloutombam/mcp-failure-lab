@@ -8,7 +8,8 @@
     "mcp-failure-lab": "./dist/cli.js"
   },
   "files": [
-    "dist"
+    "dist",
+    "schemas/v1/*.schema.json"
   ],
   "repository": {
     "type": "git",
@@ -30,6 +31,7 @@
     "start": "node dist/cli.js",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "schemas:generate": "node --import tsx scripts/generate-config-schemas.ts",
     "registry:sync": "node scripts/sync-registry-version.mjs",
     "registry:validate": "npm run registry:sync && mcp-publisher validate",
     "observatory:prepare": "node scripts/prepare-observatory-report.mjs",
@@ -57,6 +59,8 @@
   "devDependencies": {
     "@types/node": "^26.1.2",
     "@vitest/coverage-v8": "^4.1.12",
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
     "prettier": "^3.9.6",
     "tsx": "^4.23.1",
     "typescript": "^7.0.2",

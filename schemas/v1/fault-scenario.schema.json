@@ -1,0 +1,273 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "name": { "$ref": "#/definitions/__schema0" },
+    "protocolVersion": { "$ref": "#/definitions/__schema1" },
+    "call": { "$ref": "#/definitions/__schema2" },
+    "timeoutMs": { "$ref": "#/definitions/__schema3" },
+    "expect": { "$ref": "#/definitions/__schema4" },
+    "observe": { "$ref": "#/definitions/__schema6" }
+  },
+  "required": ["name", "call", "expect"],
+  "additionalProperties": false,
+  "title": "MCP Failure Lab scenario for bundled tools",
+  "$id": "https://raw.githubusercontent.com/anilloutombam/mcp-failure-lab/main/schemas/v1/fault-scenario.schema.json",
+  "definitions": {
+    "__schema0": { "type": "string", "minLength": 1 },
+    "__schema1": {
+      "type": "string",
+      "enum": ["2025-11-25", "2026-07-28"],
+      "description": "Protocol version for the built-in runner. External targets negotiate their own version."
+    },
+    "__schema2": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "tool": {
+              "type": "string",
+              "const": "delay",
+              "description": "Delay a successful MCP response to test client timeout behavior."
+            },
+            "args": {
+              "type": "object",
+              "properties": {
+                "delayMs": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 30000,
+                  "description": "Response delay in milliseconds."
+                }
+              },
+              "required": ["delayMs"]
+            }
+          },
+          "required": ["tool", "args"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "tool": {
+              "type": "string",
+              "const": "disconnect",
+              "description": "Close the MCP transport before this request can receive a response."
+            },
+            "args": { "type": "object", "properties": {} }
+          },
+          "required": ["tool", "args"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "tool": {
+              "type": "string",
+              "const": "duplicate_response",
+              "description": "Return the same JSON-RPC response twice for this request."
+            },
+            "args": { "type": "object", "properties": {} }
+          },
+          "required": ["tool", "args"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "tool": {
+              "type": "string",
+              "const": "hang",
+              "description": "Never respond unless the MCP request is cancelled."
+            },
+            "args": { "type": "object", "properties": {} }
+          },
+          "required": ["tool", "args"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "tool": {
+              "type": "string",
+              "const": "invalid_progress",
+              "description": "Send one bounded progress-notification fault for this request; requires a client progress token."
+            },
+            "args": {
+              "type": "object",
+              "properties": {
+                "variant": {
+                  "type": "string",
+                  "enum": ["unknown-token", "regressing-progress", "after-completion"]
+                }
+              },
+              "required": ["variant"]
+            }
+          },
+          "required": ["tool", "args"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "tool": {
+              "type": "string",
+              "const": "malformed_message",
+              "description": "Return one deterministic response that violates a selected JSON-RPC rule."
+            },
+            "args": {
+              "type": "object",
+              "properties": {
+                "variant": {
+                  "type": "string",
+                  "enum": ["missing-jsonrpc", "invalid-jsonrpc-version", "result-with-error"]
+                }
+              },
+              "required": ["variant"]
+            }
+          },
+          "required": ["tool", "args"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "tool": {
+              "type": "string",
+              "const": "oversized_response",
+              "description": "Return a deterministic text payload of exactly sizeBytes UTF-8 bytes (maximum 256 KiB)."
+            },
+            "args": {
+              "type": "object",
+              "properties": { "sizeBytes": { "type": "integer", "minimum": 0, "maximum": 262144 } },
+              "required": ["sizeBytes"]
+            }
+          },
+          "required": ["tool", "args"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "tool": {
+              "type": "string",
+              "const": "ping",
+              "description": "Check whether the MCP server is responsive."
+            },
+            "args": { "type": "object", "properties": {} }
+          },
+          "required": ["tool", "args"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "tool": {
+              "type": "string",
+              "const": "protocol_ping_liveness",
+              "description": "Send an MCP protocol ping during this in-flight call and apply a bounded liveness policy."
+            },
+            "args": {
+              "type": "object",
+              "properties": {
+                "pingAfterMs": { "type": "integer", "minimum": 0, "maximum": 30000 },
+                "livenessTimeoutMs": { "type": "integer", "minimum": 1, "maximum": 30000 },
+                "completionDelayMs": {
+                  "default": 0,
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 30000
+                },
+                "closeOnFailure": { "default": false, "type": "boolean" }
+              },
+              "required": ["pingAfterMs", "livenessTimeoutMs"]
+            }
+          },
+          "required": ["tool", "args"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "tool": {
+              "type": "string",
+              "const": "response_after_cancellation",
+              "description": "Send a response after this call is cancelled (stdio only)."
+            },
+            "args": { "type": "object", "properties": {} }
+          },
+          "required": ["tool", "args"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "tool": {
+              "type": "string",
+              "const": "session_loss",
+              "description": "Invalidate this HTTP session during or after the current request."
+            },
+            "args": {
+              "type": "object",
+              "properties": {
+                "activation": { "type": "string", "enum": ["during_request", "after_response"] }
+              },
+              "required": ["activation"]
+            }
+          },
+          "required": ["tool", "args"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "tool": {
+              "type": "string",
+              "const": "truncated_response",
+              "description": "End this response at the after-result-key point."
+            },
+            "args": { "type": "object", "properties": {} }
+          },
+          "required": ["tool", "args"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "__schema3": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+    "__schema4": {
+      "type": "object",
+      "properties": {
+        "outcome": { "type": "string", "enum": ["success", "error", "timeout"] },
+        "maxDurationMs": { "type": "number", "minimum": 0 },
+        "result": {
+          "type": "object",
+          "properties": {
+            "isError": { "type": "boolean" },
+            "textContains": { "type": "string" },
+            "textBytes": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+          },
+          "additionalProperties": false
+        },
+        "progressValues": {
+          "maxItems": 16,
+          "type": "array",
+          "items": { "$ref": "#/definitions/__schema5" },
+          "description": "Expected progress sequence. Available with the built-in runner."
+        }
+      },
+      "required": ["outcome"],
+      "additionalProperties": false
+    },
+    "__schema5": { "type": "number", "minimum": 0 },
+    "__schema6": {
+      "type": "object",
+      "properties": {
+        "call": { "$ref": "#/definitions/__schema2" },
+        "timeoutMs": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+        "expect": { "$ref": "#/definitions/__schema4" }
+      },
+      "required": ["call", "expect"],
+      "additionalProperties": false
+    }
+  }
+}

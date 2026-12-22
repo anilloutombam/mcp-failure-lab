@@ -223,6 +223,39 @@ A stdio disconnect terminates the server process and requires a new process and 
 
 See [Scenarios](https://mcplab.dev/docs/scenarios/) for outcome, duration, result, and observer assertions.
 
+## Validate configuration in your editor
+
+The versioned JSON Schemas under [`schemas/v1/`](schemas/v1) are available in a repository
+checkout and in the npm package. Use `scenario.schema.json` for any scenario, including
+external tools and tests that intentionally pass invalid tool arguments. Use
+`fault-scenario.schema.json` to check argument names, types, and bounds against the bundled
+tools. Tool availability still depends on the runner and transport. Use `target.schema.json`
+for HTTP and stdio target files.
+
+In VS Code, add `json.schemas` to `.vscode/settings.json` and adjust the file patterns to match
+your project. [VS Code workspace schema mapping](https://code.visualstudio.com/docs/languages/json#_mapping-to-a-schema-in-the-workspace)
+
+```json
+{
+  "json.schemas": [
+    { "fileMatch": ["**/*.scenario.json"], "url": "./schemas/v1/scenario.schema.json" },
+    { "fileMatch": ["**/*.fault-scenario.json"], "url": "./schemas/v1/fault-scenario.schema.json" },
+    { "fileMatch": ["**/*.target.json"], "url": "./schemas/v1/target.schema.json" }
+  ]
+}
+```
+
+For an installed package, use `./node_modules/mcp-failure-lab/schemas/v1/` in the schema paths.
+Associating schemas in the editor keeps the configuration files unchanged. The runner requires
+the documented fields and rejects extra keys such as `$schema`.
+
+The schemas validate the shape of `envFrom` and `headerEnv` mappings using variable names only.
+The runner resolves those names when it sets up a target. Runtime checks also enforce the HTTP
+loopback and HTTPS policy and restrictions that depend on how the CLI is invoked.
+
+Run `npm run schemas:generate` after changing the validation definitions. Tests check that the
+published schemas match the generated versions.
+
 ## SDK / transport evidence
 
 [MCP Failure Observatory](https://observatory.mcplab.dev) collects SDK and transport evidence.

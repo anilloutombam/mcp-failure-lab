@@ -26,6 +26,7 @@ import {
   type Scenario,
   type ScenarioResult,
 } from "./scenario.js";
+import { scenarioSchema, type ValidatedExpectation } from "./scenarioConfig.js";
 import { createServer } from "./server.js";
 import { McpTargetClientAdapterProvider } from "./mcpTargetClientAdapter.js";
 import {
@@ -35,50 +36,6 @@ import {
 } from "./targetClientRegistry.js";
 
 export { DEFAULT_SCENARIO_TIMEOUT_MS } from "./scenario.js";
-
-const callSchema = z
-  .object({
-    tool: z.string().min(1),
-    args: z.record(z.string(), z.unknown()),
-  })
-  .strict();
-
-const resultExpectationSchema = z
-  .object({
-    isError: z.boolean().optional(),
-    textContains: z.string().optional(),
-    textBytes: z.number().int().nonnegative().optional(),
-  })
-  .strict();
-
-const expectationSchema = z
-  .object({
-    outcome: z.enum(["success", "error", "timeout"]),
-    maxDurationMs: z.number().nonnegative().optional(),
-    result: resultExpectationSchema.optional(),
-    progressValues: z.array(z.number().finite().nonnegative()).max(16).optional(),
-  })
-  .strict();
-
-const scenarioSchema = z
-  .object({
-    name: z.string().min(1),
-    protocolVersion: z.enum(["2025-11-25", "2026-07-28"]).optional(),
-    call: callSchema,
-    timeoutMs: z.number().int().positive().optional(),
-    expect: expectationSchema,
-    observe: z
-      .object({
-        call: callSchema,
-        timeoutMs: z.number().int().positive().optional(),
-        expect: expectationSchema,
-      })
-      .strict()
-      .optional(),
-  })
-  .strict();
-
-type ValidatedExpectation = z.infer<typeof expectationSchema>;
 
 function toScenarioExpectation(expectation: ValidatedExpectation): Scenario["expect"] {
   return {

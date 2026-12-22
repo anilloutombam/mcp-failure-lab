@@ -1,6 +1,6 @@
-import { z } from "zod";
 import { readBoundedTextFile } from "./boundedFile.js";
 import type { Scenario, ScenarioResult } from "./scenario.js";
+import { targetFileSchema } from "./targetConfig.js";
 
 export interface ResolvedTargetClient {
   readonly name: string;
@@ -11,8 +11,6 @@ export interface TargetClientAdapterProvider {
   readonly name: string;
   resolve(config: unknown): ResolvedTargetClient;
 }
-
-const targetFileSchema = z.object({ adapter: z.string().min(1), config: z.unknown() }).strict();
 
 export class TargetClientAdapterRegistry {
   private readonly providers = new Map<string, TargetClientAdapterProvider>();

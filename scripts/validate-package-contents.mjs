@@ -5,7 +5,14 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const execFileAsync = promisify(execFile);
-const REQUIRED_ROOT_FILES = ["LICENSE", "README.md", "package.json"];
+const REQUIRED_ROOT_FILES = [
+  "LICENSE",
+  "README.md",
+  "package.json",
+  "schemas/v1/scenario.schema.json",
+  "schemas/v1/fault-scenario.schema.json",
+  "schemas/v1/target.schema.json",
+];
 const EXPECTED_BIN = "dist/cli.js";
 
 async function sourceFiles(directory, root = directory) {
