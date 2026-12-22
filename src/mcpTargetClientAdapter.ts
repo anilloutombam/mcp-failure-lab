@@ -7,7 +7,6 @@ import {
   type CallToolResult,
 } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
-import { z } from "zod";
 import type { MonotonicClock, ScenarioCall } from "./scenario.js";
 import { runExternalScenario } from "./externalScenario.js";
 import type { TargetClientAdapter } from "./targetClientAdapter.js";
@@ -18,6 +17,9 @@ import type {
   TargetClientSetupRequest,
 } from "./targetClientAdapter.js";
 import type { ResolvedTargetClient, TargetClientAdapterProvider } from "./targetClientRegistry.js";
+import { MCP_TARGET_ADAPTER, mcpTargetConfigSchema, type McpTargetConfig } from "./targetConfig.js";
+
+export { mcpTargetConfigSchema, type McpTargetConfig } from "./targetConfig.js";
 
 type McpScenarioAdapter = TargetClientAdapter<
   McpTargetConfig,
@@ -29,49 +31,6 @@ type McpScenarioAdapter = TargetClientAdapter<
 export type McpTransport = StreamableHTTPClientTransport | StdioClientTransport;
 
 const CLIENT_INFO = { name: "mcp-failure-lab-external-runner", version: "0.1.0" } as const;
-
-const httpConfigSchema = z
-  .object({
-    transport: z.literal("http"),
-    url: z.url(),
-    headers: z.record(z.string(), z.string()).optional(),
-    headerEnv: z.record(z.string(), z.string()).optional(),
-  })
-  .strict()
-  .superRefine((config, context) => {
-    const url = new URL(config.url);
-    const hasHeaders =
-      Object.keys(config.headers ?? {}).length > 0 ||
-      Object.keys(config.headerEnv ?? {}).length > 0;
-
-    if (url.protocol === "https:") return;
-    if (url.protocol === "http:" && isLoopbackHost(url.hostname) && !hasHeaders) return;
-
-    context.addIssue({
-      code: "custom",
-      path: ["url"],
-      message: hasHeaders
-        ? "HTTP targets with headers must use HTTPS"
-        : "cleartext HTTP is allowed only for loopback targets",
-    });
-  });
-
-const stdioConfigSchema = z
-  .object({
-    transport: z.literal("stdio"),
-    command: z.string().min(1),
-    args: z.array(z.string()).optional(),
-    cwd: z.string().min(1).optional(),
-    env: z.record(z.string(), z.string()).optional(),
-    envFrom: z.record(z.string().min(1), z.string().min(1)).optional(),
-  })
-  .strict();
-
-export const mcpTargetConfigSchema = z.discriminatedUnion("transport", [
-  httpConfigSchema,
-  stdioConfigSchema,
-]);
-export type McpTargetConfig = z.infer<typeof mcpTargetConfigSchema>;
 
 export interface McpTransportFactory {
   create(config: McpTargetConfig): McpTransport;
@@ -307,7 +266,7 @@ export class McpTargetClientAdapter implements McpScenarioAdapter {
 }
 
 export class McpTargetClientAdapterProvider implements TargetClientAdapterProvider {
-  readonly name = "mcp";
+  readonly name = MCP_TARGET_ADAPTER;
 
   resolve(value: unknown): ResolvedTargetClient {
     const config = mcpTargetConfigSchema.parse(value);
@@ -331,18 +290,6 @@ function resolveHeaders(
     resolved[header] = value;
   }
   return resolved;
-}
-
-function isLoopbackHost(hostname: string): boolean {
-  if (hostname === "localhost" || hostname === "::1" || hostname === "[::1]") return true;
-  const octets = hostname.split(".");
-  return octets.length === 4 && octets[0] === "127" && octets.every(isIpv4Octet);
-}
-
-function isIpv4Octet(value: string): boolean {
-  if (!/^\d{1,3}$/.test(value)) return false;
-  const number = Number(value);
-  return number >= 0 && number <= 255;
 }
 
 function errorMessage(error: unknown): string {

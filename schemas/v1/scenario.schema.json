@@ -1,0 +1,73 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "name": { "$ref": "#/definitions/__schema0" },
+    "protocolVersion": { "$ref": "#/definitions/__schema1" },
+    "call": { "$ref": "#/definitions/__schema2" },
+    "timeoutMs": { "$ref": "#/definitions/__schema3" },
+    "expect": { "$ref": "#/definitions/__schema4" },
+    "observe": { "$ref": "#/definitions/__schema6" }
+  },
+  "required": ["name", "call", "expect"],
+  "additionalProperties": false,
+  "title": "MCP Failure Lab scenario",
+  "$id": "https://raw.githubusercontent.com/anilloutombam/mcp-failure-lab/main/schemas/v1/scenario.schema.json",
+  "definitions": {
+    "__schema0": { "type": "string", "minLength": 1 },
+    "__schema1": {
+      "type": "string",
+      "enum": ["2025-11-25", "2026-07-28"],
+      "description": "Protocol version for the built-in runner. External targets negotiate their own version."
+    },
+    "__schema2": {
+      "type": "object",
+      "properties": {
+        "tool": { "type": "string", "minLength": 1 },
+        "args": {
+          "type": "object",
+          "propertyNames": { "type": "string" },
+          "additionalProperties": {}
+        }
+      },
+      "required": ["tool", "args"],
+      "additionalProperties": false
+    },
+    "__schema3": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+    "__schema4": {
+      "type": "object",
+      "properties": {
+        "outcome": { "type": "string", "enum": ["success", "error", "timeout"] },
+        "maxDurationMs": { "type": "number", "minimum": 0 },
+        "result": {
+          "type": "object",
+          "properties": {
+            "isError": { "type": "boolean" },
+            "textContains": { "type": "string" },
+            "textBytes": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+          },
+          "additionalProperties": false
+        },
+        "progressValues": {
+          "maxItems": 16,
+          "type": "array",
+          "items": { "$ref": "#/definitions/__schema5" },
+          "description": "Expected progress sequence. Available with the built-in runner."
+        }
+      },
+      "required": ["outcome"],
+      "additionalProperties": false
+    },
+    "__schema5": { "type": "number", "minimum": 0 },
+    "__schema6": {
+      "type": "object",
+      "properties": {
+        "call": { "$ref": "#/definitions/__schema2" },
+        "timeoutMs": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+        "expect": { "$ref": "#/definitions/__schema4" }
+      },
+      "required": ["call", "expect"],
+      "additionalProperties": false
+    }
+  }
+}
