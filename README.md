@@ -182,27 +182,16 @@ adapters do not report progress notifications and cannot use that assertion.
 
 ### List supported faults
 
-Run `npx mcp-failure-lab faults` to see the built-in tools, including the health-check
-`ping`, with their supported transports, parameters, defaults, and limits. The command
-prints the catalog and exits without starting an MCP server.
-
-For example, this command extracts the accepted parameters for `delay` from the JSON catalog.
+From a repository checkout, list the built-in tools with their transports, parameters, defaults,
+and limits.
 
 ```bash
-npx mcp-failure-lab faults --json | jq '.faults[] | select(.name == "delay") | .parameters'
+npm run --silent dev -- faults
+npm run --silent dev -- faults --json
 ```
 
-The JSON output has a numeric `schemaVersion` (currently `1`) and a `faults` array sorted
-by tool name. Each entry has these fields.
-
-| Field         | Meaning                                                                                                                                                                                                                                                  |
-| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `name`        | MCP tool name                                                                                                                                                                                                                                            |
-| `description` | Short description used by the server                                                                                                                                                                                                                     |
-| `transports`  | Supported public transports, using `stdio` and `http`                                                                                                                                                                                                    |
-| `parameters`  | JSON Schema Draft 7 for the tool input. `properties` lists parameter names and schemas, and `required` lists mandatory parameters when present. Defaults, inclusive bounds, and allowed values appear as `default`, `minimum` and `maximum`, and `enum`. |
-| `limits`      | Object containing any additional enforced numeric limits, such as `maxPendingResponses`, `maxPendingAfterCompletion`, `maxPrefixBytes`, or `deadlineMs`. Tools without these limits use an empty object.                                                 |
-| `notes`       | Optional text describing availability requirements such as a legacy HTTP session                                                                                                                                                                         |
+Both forms print the catalog and exit without starting a server. JSON output includes
+`schemaVersion: 1` and a `faults` array sorted by tool name. [CLI reference](https://mcplab.dev/docs/cli/)
 
 ## How recovery testing works
 
@@ -225,36 +214,14 @@ See [Scenarios](https://mcplab.dev/docs/scenarios/) for outcome, duration, resul
 
 ## Validate configuration in your editor
 
-The versioned JSON Schemas under [`schemas/v1/`](schemas/v1) are available in a repository
-checkout and in the npm package. Use `scenario.schema.json` for any scenario, including
-external tools and tests that intentionally pass invalid tool arguments. Use
-`fault-scenario.schema.json` to check argument names, types, and bounds against the bundled
-tools. Tool availability still depends on the runner and transport. Use `target.schema.json`
-for HTTP and stdio target files.
+Choose a versioned JSON Schema for your configuration file.
 
-In VS Code, add `json.schemas` to `.vscode/settings.json` and adjust the file patterns to match
-your project. [VS Code workspace schema mapping](https://code.visualstudio.com/docs/languages/json#_mapping-to-a-schema-in-the-workspace)
+- General scenarios, including external tool calls. [`scenario.schema.json`](schemas/v1/scenario.schema.json)
+- Scenarios with argument validation for bundled tools. [`fault-scenario.schema.json`](schemas/v1/fault-scenario.schema.json)
+- HTTP and stdio targets. [`target.schema.json`](schemas/v1/target.schema.json)
 
-```json
-{
-  "json.schemas": [
-    { "fileMatch": ["**/*.scenario.json"], "url": "./schemas/v1/scenario.schema.json" },
-    { "fileMatch": ["**/*.fault-scenario.json"], "url": "./schemas/v1/fault-scenario.schema.json" },
-    { "fileMatch": ["**/*.target.json"], "url": "./schemas/v1/target.schema.json" }
-  ]
-}
-```
-
-For an installed package, use `./node_modules/mcp-failure-lab/schemas/v1/` in the schema paths.
-Associating schemas in the editor keeps the configuration files unchanged. The runner requires
-the documented fields and rejects extra keys such as `$schema`.
-
-The schemas validate the shape of `envFrom` and `headerEnv` mappings using variable names only.
-The runner resolves those names when it sets up a target. Runtime checks also enforce the HTTP
-loopback and HTTPS policy and restrictions that depend on how the CLI is invoked.
-
-Run `npm run schemas:generate` after changing the validation definitions. Tests check that the
-published schemas match the generated versions.
+Associate the schema in your editor settings. In VS Code, set `json.schemas` in
+`.vscode/settings.json`. [Scenario guide](https://mcplab.dev/docs/scenarios/)
 
 ## SDK / transport evidence
 
