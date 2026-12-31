@@ -5,7 +5,12 @@ export type RunArguments =
   | { ok: false; error: string; format: ReportFormat };
 
 export function parseRunArguments(args: string[]): RunArguments {
-  const reportIndex = args.lastIndexOf("--report");
+  return parseScenarioArguments("run", args);
+}
+
+export function parseScenarioArguments(command: "run" | "validate", args: string[]): RunArguments {
+  const acceptsReport = command === "run";
+  const reportIndex = acceptsReport ? args.lastIndexOf("--report") : -1;
   const selectedReport = reportIndex === -1 ? undefined : args[reportIndex + 1];
   let format: ReportFormat =
     selectedReport === "json" || selectedReport === "junit" ? selectedReport : "console";
@@ -14,7 +19,7 @@ export function parseRunArguments(args: string[]): RunArguments {
 
   for (let index = 0; index < args.length; index += 1) {
     const argument = args[index];
-    if (argument === "--report") {
+    if (acceptsReport && argument === "--report") {
       const value = args[index + 1];
       if (value !== "console" && value !== "json" && value !== "junit") {
         return { ok: false, error: "--report must be console, json, or junit", format };
@@ -38,21 +43,21 @@ export function parseRunArguments(args: string[]): RunArguments {
     }
 
     if (argument?.startsWith("-")) {
-      return { ok: false, error: `Unknown run option: ${argument}`, format };
+      return { ok: false, error: `Unknown ${command} option: ${argument}`, format };
     }
 
     if (path !== undefined) {
-      return { ok: false, error: `Unexpected run argument: ${argument}`, format };
+      return { ok: false, error: `Unexpected ${command} argument: ${argument}`, format };
     }
 
     path = argument;
   }
 
   if (!path) {
+    const reportOption = acceptsReport ? " [--report console|json|junit]" : "";
     return {
       ok: false,
-      error:
-        "Missing scenario file. Usage: mcp-failure-lab run <file> [--report console|json|junit] [--target file]",
+      error: `Missing scenario file. Usage: mcp-failure-lab ${command} <file>${reportOption} [--target file]`,
       format,
     };
   }

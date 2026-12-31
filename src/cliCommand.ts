@@ -1,8 +1,9 @@
 import { runFaultsCommand } from "./faultsCommand.js";
-import { parseRunArguments } from "./runArguments.js";
+import { parseScenarioArguments } from "./runArguments.js";
 import { parseServeArguments, type ServeOptions } from "./serveArguments.js";
 import {
   runScenarioCommand,
+  validateScenarioCommand,
   writeScenarioCommandError,
   type ScenarioCommandOutput,
 } from "./scenarioCommand.js";
@@ -23,11 +24,12 @@ Usage:
 mcp-failure-lab <command> [options]
 
 Commands:
-  serve       Start the MCP server (stdio by default)
-  run <file>  Run a JSON scenario against MCP Failure Lab
-  demo        Run a built-in deterministic delay scenario
-  faults      List built-in faults and their parameters
-  help        Show this help message
+  serve            Start the MCP server (stdio by default)
+  run <file>       Run a JSON scenario against MCP Failure Lab
+  validate <file>  Validate a scenario and optional target configuration
+  demo             Run a built-in deterministic delay scenario
+  faults           List built-in faults and their parameters
+  help             Show this help message
 
 Options:
   --transport <type>  Transport for serve: stdio or http (default: stdio)
@@ -35,7 +37,7 @@ Options:
   --port <port>       HTTP bind port (default: 3000)
   --path <path>       HTTP endpoint path (default: /mcp)
   --report <format>   Report format for run: console, json, or junit (default: console)
-  --target <file>     Run against an HTTP or stdio MCP target configuration
+  --target <file>     HTTP or stdio target configuration for run or validate
   --json             Print the faults catalog as JSON
   -h, --help         Show this help message
   -v, --version      Show the current version
@@ -78,15 +80,18 @@ export async function runCliCommand(
     case "demo":
       return dependencies.runDemo(output);
 
-    case "run": {
-      const parsed = parseRunArguments(commandArgs);
+    case "run":
+    case "validate": {
+      const parsed = parseScenarioArguments(command, commandArgs);
 
       if (!parsed.ok) {
         writeScenarioCommandError("invalid_arguments", parsed.error, parsed.format, output);
         return 1;
       }
 
-      return runScenarioCommand(parsed.path, parsed.format, output, parsed.target);
+      return command === "validate"
+        ? validateScenarioCommand(parsed.path, output, parsed.target)
+        : runScenarioCommand(parsed.path, parsed.format, output, parsed.target);
     }
 
     default:

@@ -22,7 +22,8 @@ describe("CLI", () => {
     expect(result.stdout).toContain("MCP Failure Lab");
     expect(result.stdout).toContain("Usage:");
     expect(result.stdout).toContain("mcp-failure-lab <command> [options]");
-    expect(result.stdout).toContain("faults      List built-in faults");
+    expect(result.stdout).toMatch(/faults\s+List built-in faults/);
+    expect(result.stdout).toContain("validate <file>  Validate a scenario");
   });
 
   it("--version exits successfully and prints the current version to stdout", async () => {
