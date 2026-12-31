@@ -223,6 +223,20 @@ Choose a versioned JSON Schema for your configuration file.
 Associate the schema in your editor settings. In VS Code, set `json.schemas` in
 `.vscode/settings.json`. [Scenario guide](https://mcplab.dev/docs/scenarios/)
 
+## Check configuration from the CLI
+
+From a source checkout, use `validate` to check a scenario and an optional target with the same
+configuration rules as `run`.
+
+```bash
+npm run --silent dev -- validate examples/scenarios/delay-success.json
+npm run --silent dev -- validate examples/scenarios/github-get-me.json --target examples/targets/github-stdio.json
+```
+
+The command exits silently with code `0` for valid files. It exits with code `1` for an invalid
+or unreadable file and prints the path and reason to stderr. Each file has a 1 MiB limit.
+Tool calls, target connections, and environment variable resolution happen during `run`.
+
 ## SDK / transport evidence
 
 [MCP Failure Observatory](https://observatory.mcplab.dev) collects SDK and transport evidence.

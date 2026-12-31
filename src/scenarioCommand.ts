@@ -246,6 +246,76 @@ export async function executeScenario(scenario: Scenario): Promise<ScenarioResul
   }
 }
 
+type ScenarioConfiguration =
+  | { ok: true; scenario: Scenario; target?: ResolvedTargetClient }
+  | {
+      ok: false;
+      code: Exclude<ScenarioCommandErrorCode, "scenario_execution_failed">;
+      message: string;
+    };
+
+async function loadScenarioConfiguration(
+  path: string,
+  targetPath: string | undefined,
+  registry: TargetClientAdapterRegistry,
+): Promise<ScenarioConfiguration> {
+  let scenario: Scenario;
+  try {
+    scenario = await loadScenario(path);
+  } catch (error) {
+    return { ok: false, code: "scenario_load_failed", message: errorMessage(error) };
+  }
+
+  if (targetPath === undefined) return { ok: true, scenario };
+
+  if (scenario.protocolVersion !== undefined) {
+    return {
+      ok: false,
+      code: "invalid_arguments",
+      message:
+        "scenario protocolVersion is supported only by the built-in runner; external targets negotiate their own protocol",
+    };
+  }
+  if (
+    scenario.expect.progressValues !== undefined ||
+    scenario.observe?.expect.progressValues !== undefined
+  ) {
+    return {
+      ok: false,
+      code: "invalid_arguments",
+      message:
+        "progressValues assertions are supported only by the built-in runner; external adapters do not report progress notifications",
+    };
+  }
+
+  try {
+    const target = await loadTargetClient(targetPath, registry);
+    return { ok: true, scenario, target };
+  } catch (error) {
+    return { ok: false, code: "target_load_failed", message: errorMessage(error) };
+  }
+}
+
+export async function validateScenarioCommand(
+  path: string,
+  output: ScenarioCommandOutput,
+  targetPath?: string,
+): Promise<number> {
+  const config = await loadScenarioConfiguration(
+    path,
+    targetPath,
+    createDefaultTargetClientRegistry(),
+  );
+  if (config.ok) return 0;
+
+  output.writeError(
+    config.code === "invalid_arguments"
+      ? `scenario file ${path} is invalid: ${config.message}`
+      : config.message,
+  );
+  return 1;
+}
+
 export async function runScenarioCommand(
   path: string,
   format: ReportFormat,
@@ -253,57 +323,19 @@ export async function runScenarioCommand(
   targetPath?: string,
   registry: TargetClientAdapterRegistry = createDefaultTargetClientRegistry(),
 ): Promise<number> {
-  let scenario: Scenario;
-
-  try {
-    scenario = await loadScenario(path);
-  } catch (error) {
+  const config = await loadScenarioConfiguration(path, targetPath, registry);
+  if (!config.ok) {
+    const { code, message } = config;
     writeScenarioCommandError(
-      "scenario_load_failed",
-      `Failed to run scenario: ${errorMessage(error)}`,
+      code,
+      code === "invalid_arguments" ? message : `Failed to run scenario: ${message}`,
       format,
       output,
     );
     return 1;
   }
 
-  let target: ResolvedTargetClient | undefined;
-  if (targetPath !== undefined && scenario.protocolVersion !== undefined) {
-    writeScenarioCommandError(
-      "invalid_arguments",
-      "scenario protocolVersion is supported only by the built-in runner; external targets negotiate their own protocol",
-      format,
-      output,
-    );
-    return 1;
-  }
-  if (
-    targetPath !== undefined &&
-    (scenario.expect.progressValues !== undefined ||
-      scenario.observe?.expect.progressValues !== undefined)
-  ) {
-    writeScenarioCommandError(
-      "invalid_arguments",
-      "progressValues assertions are supported only by the built-in runner; external adapters do not report progress notifications",
-      format,
-      output,
-    );
-    return 1;
-  }
-  if (targetPath !== undefined) {
-    try {
-      target = await loadTargetClient(targetPath, registry);
-    } catch (error) {
-      writeScenarioCommandError(
-        "target_load_failed",
-        `Failed to run scenario: ${errorMessage(error)}`,
-        format,
-        output,
-      );
-      return 1;
-    }
-  }
-
+  const { scenario, target } = config;
   try {
     const result =
       target === undefined ? await executeScenario(scenario) : await target.run(scenario);

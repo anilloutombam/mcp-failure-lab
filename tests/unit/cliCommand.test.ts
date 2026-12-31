@@ -215,6 +215,62 @@ describe("CLI command", () => {
     expect(dependencies.serve).not.toHaveBeenCalled();
   });
 
+  it("validates config without running a scenario", async () => {
+    const output = createOutput();
+    const dependencies = createDependencies();
+
+    await expect(
+      runCliCommand(
+        [
+          "validate",
+          "examples/scenarios/delay-success.json",
+          "--target",
+          "examples/targets/http.json",
+        ],
+        output,
+        dependencies,
+      ),
+    ).resolves.toBe(0);
+
+    expect(output.write).not.toHaveBeenCalled();
+    expect(output.writeError).not.toHaveBeenCalled();
+    expect(dependencies.serve).not.toHaveBeenCalled();
+    expect(dependencies.runDemo).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    {
+      args: [],
+      error: "Usage: mcp-failure-lab validate <file> [--target file]",
+    },
+    {
+      args: ["--report", "json"],
+      error: "Unknown validate option: --report",
+    },
+    {
+      args: ["missing-scenario.json"],
+      error: "cannot read scenario file missing-scenario.json",
+    },
+    {
+      args: [
+        "examples/scenarios/protocol-ping-liveness.json",
+        "--target",
+        "examples/targets/http.json",
+      ],
+      error:
+        "scenario file examples/scenarios/protocol-ping-liveness.json is invalid: scenario protocolVersion",
+    },
+  ])("reports validate errors on stderr for $args", async ({ args, error }) => {
+    const output = createOutput();
+
+    await expect(runCliCommand(["validate", ...args], output, createDependencies())).resolves.toBe(
+      1,
+    );
+
+    expect(output.write).not.toHaveBeenCalled();
+    expect(output.writeError).toHaveBeenCalledWith(expect.stringContaining(error));
+  });
+
   it("rejects unknown commands", async () => {
     const output = createOutput();
     const dependencies = createDependencies();
